@@ -1,0 +1,61 @@
+{
+  "manifest_version": 3,
+  "name": "e等公務園學習小幫手 - 解除學習監控與閒置警告",
+  "version": "1.0.0",
+  "description": "自動解除 e等公務園 數位學習網站的視窗脫焦監控 (visibilitychange) 與定時閒置提醒 (moj_warning)，支援背景掛機與順暢學習。",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "elearn-helper@local",
+      "strict_min_version": "109.0"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    },
+    "default_title": "e等公務園學習小幫手"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "*://elearn.hrd.gov.tw/*",
+    "*://*.hrd.gov.tw/*",
+    "*://*.kcg.gov.tw/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://elearn.hrd.gov.tw/*",
+        "*://*.hrd.gov.tw/*",
+        "*://*.kcg.gov.tw/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "inject.js"
+      ],
+      "matches": [
+        "*://elearn.hrd.gov.tw/*",
+        "*://*.hrd.gov.tw/*",
+        "*://*.kcg.gov.tw/*"
+      ]
+    }
+  ]
+}

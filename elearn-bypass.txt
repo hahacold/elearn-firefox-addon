@@ -1,0 +1,171 @@
+// ==UserScript==
+// @name         e等公務園學習小幫手 - 解除學習監控與閒置警告
+// @namespace    https://slashview.com/
+// @version      1.0.0
+// @description  自動解除 e等公務園 視窗脫焦監控 (visibilitychange)、定時閒置提醒 (moj_warning) 與多重視窗限制，支援背景累積時數與順暢學習。
+// @author       Antigravity
+// @match        *://elearn.hrd.gov.tw/*
+// @match        *://*.hrd.gov.tw/*
+// @match        *://*.kcg.gov.tw/*
+// @run-at       document-start
+// @grant        unsafeWindow
+// ==/UserScript==
+
+(function () {
+  'use strict';
+
+  // 使用 unsafeWindow 以穿透 Tampermonkey 沙盒，直接覆寫網頁執行環境
+  const win = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
+
+  if (win.__ELEARN_HELPER_USERSCRIPT_LOADED__) return;
+  win.__ELEARN_HELPER_USERSCRIPT_LOADED__ = true;
+
+  console.log('[e等公務園學習小幫手 UserScript] 啟動成功，目標:', win.location.href);
+
+  // =========================================================================
+  // 1. 關閉視窗脫焦監控 (VisibilityChange / Blur 偽裝)
+  // =========================================================================
+  try {
+    Object.defineProperty(win.document, 'hidden', { get: () => false, configurable: true });
+    Object.defineProperty(win.document, 'visibilityState', { get: () => 'visible', configurable: true });
+    Object.defineProperty(win.document, 'webkitHidden', { get: () => false, configurable: true });
+    Object.defineProperty(win.document, 'webkitVisibilityState', { get: () => 'visible', configurable: true });
+  } catch (e) {}
+
+  try {
+    win.document.hasFocus = function () { return true; };
+  } catch (e) {}
+
+  // 攔截 addEventListener：阻擋 visibilitychange 與頁面/容器 blur
+  const origAEL = win.EventTarget.prototype.addEventListener;
+  win.EventTarget.prototype.addEventListener = function (type, listener, options) {
+    if (type === 'visibilitychange' || type === 'webkitvisibilitychange') {
+      console.log('[e等公務園學習小幫手] 阻擋 visibilitychange 監聽器');
+      return;
+    }
+    if (type === 'blur' || type === 'focusout') {
+      if (
+        this === win ||
+        this === win.document ||
+        (this instanceof win.Element && (this.id === 'content' || this.tagName === 'BODY' || this.tagName === 'HTML'))
+      ) {
+        console.log('[e等公務園學習小幫手] 阻擋 blur 監聽器');
+        return;
+      }
+    }
+    return origAEL.apply(this, arguments);
+  };
+
+  // 捕獲階段阻止原生 visibilitychange 與 blur
+  ['visibilitychange', 'webkitvisibilitychange', 'blur'].forEach((evt) => {
+    win.addEventListener(evt, (e) => { e.stopImmediatePropagation(); e.stopPropagation(); }, true);
+    win.document.addEventListener(evt, (e) => { e.stopImmediatePropagation(); e.stopPropagation(); }, true);
+  });
+
+  // =========================================================================
+  // 2. 關閉視窗閒置監控 (瓦解 moj_warning_start / moj_time_obj)
+  // =========================================================================
+  const noop = function () {};
+
+  function neutralizeMoj() {
+    try {
+      Object.defineProperty(win, 'moj_warning_start', { get: () => noop, set: () => {}, configurable: true });
+      Object.defineProperty(win, 'moj_warning_dialog', { get: () => noop, set: () => {}, configurable: true });
+    } catch (e) {
+      win.moj_warning_start = noop;
+      win.moj_warning_dialog = noop;
+    }
+
+    try {
+      let _t = null;
+      Object.defineProperty(win, 'moj_time_obj', {
+        get: () => _t,
+        set: (v) => { if (v) { clearTimeout(v); _t = null; } else { _t = v; } },
+        configurable: true
+      });
+    } catch (e) {
+      if (typeof win.moj_time_obj !== 'undefined') clearTimeout(win.moj_time_obj);
+    }
+
+    try {
+      Object.defineProperty(win, 'co_alter_minute', { get: () => 999999, set: () => {}, configurable: true });
+    } catch (e) {}
+  }
+  neutralizeMoj();
+
+  // =========================================================================
+  // 3. 解除多重視窗限制 (阻斷 manifest.js 輪詢檢查)
+  // =========================================================================
+  const origSetInterval = win.setInterval;
+  win.setInterval = function (fn, delay, ...args) {
+    if (typeof fn === 'function') {
+      const code = fn.toString();
+      if (
+        code.includes('co_alter_minute') ||
+        code.includes('moj_warning') ||
+        code.includes('多重視窗') ||
+        (code.includes('manifest') && (code.includes('window') || code.includes('interval')))
+      ) {
+        console.log('[e等公務園學習小幫手] 阻斷多開或閒置檢測輪詢');
+        return origSetInterval(() => {}, delay || 10000);
+      }
+    }
+    return origSetInterval.apply(this, arguments);
+  };
+
+  // =========================================================================
+  // 4. 自動確認原生與網頁「閱讀閒置提醒」彈窗
+  // =========================================================================
+  const origConfirm = win.confirm;
+  win.confirm = function (msg) {
+    if (typeof msg === 'string' && (msg.includes('閒置') || msg.includes('登出') || msg.includes('繼續學習'))) {
+      console.log('[e等公務園學習小幫手] 自動確認 confirm 彈窗:', msg);
+      return true;
+    }
+    return origConfirm.apply(this, arguments);
+  };
+
+  const origAlert = win.alert;
+  win.alert = function (msg) {
+    if (typeof msg === 'string' && (msg.includes('閒置') || msg.includes('登出'))) {
+      console.log('[e等公務園學習小幫手] 自動忽略 alert 彈窗:', msg);
+      return;
+    }
+    return origAlert.apply(this, arguments);
+  };
+
+  function autoDismissModals() {
+    const bodyText = win.document.body ? win.document.body.innerText : '';
+    if (bodyText.includes('閱讀閒置提醒') || bodyText.includes('未回應將於') || bodyText.includes('閒置提醒')) {
+      const buttons = win.document.querySelectorAll('button, input[type="button"], input[type="submit"], a.btn, .btn, .confirm, .swal2-confirm');
+      for (const btn of buttons) {
+        const t = (btn.innerText || btn.value || '').trim();
+        if (t.includes('確定') || t.includes('確認') || t.includes('繼續學習') || t.includes('OK')) {
+          console.log('[e等公務園學習小幫手] 自動點擊確認按鈕:', btn);
+          btn.click();
+          break;
+        }
+      }
+    }
+  }
+
+  // 定期檢查
+  setInterval(() => {
+    if (typeof win.moj_time_obj !== 'undefined' && win.moj_time_obj) {
+      clearTimeout(win.moj_time_obj);
+      win.moj_time_obj = null;
+    }
+    if (typeof win.moj_warning_start === 'function' && win.moj_warning_start !== noop) {
+      win.moj_warning_start = noop;
+    }
+    if (typeof win.moj_warning_dialog === 'function' && win.moj_warning_dialog !== noop) {
+      win.moj_warning_dialog = noop;
+    }
+    autoDismissModals();
+  }, 1500);
+
+  win.document.addEventListener('DOMContentLoaded', () => {
+    neutralizeMoj();
+    autoDismissModals();
+  });
+})();

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>e等公務園學習小幫手</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="logo-area">
+        <img src="../icons/icon-48.png" alt="Logo" class="logo">
+        <div class="title-group">
+          <h1>e等公務園小幫手</h1>
+          <span class="subtitle">自動解除學習監控與閒置警告</span>
+        </div>
+      </div>
+      <div id="statusBadge" class="badge active">防護運作中</div>
+    </header>
+
+    <!-- Master Switch -->
+    <div class="card master-card">
+      <div class="switch-row">
+        <div class="switch-info">
+          <span class="switch-title">⚡ 全域防護總開關</span>
+          <span class="switch-desc">一鍵啟用或暫停所有自動化解除機制</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="enabled" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Feature Switches List -->
+    <div class="section-title">功能模組設定</div>
+
+    <div class="card feature-list">
+      <!-- 視窗脫焦防護 -->
+      <div class="switch-row">
+        <div class="switch-info">
+          <span class="switch-title">👁️ 視窗脫焦防護</span>
+          <span class="switch-desc">卸下 visibilitychange 與 blur 監聽，切換分頁不中斷</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="enableVisibilityBypass" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- 視窗閒置防護 -->
+      <div class="switch-row">
+        <div class="switch-info">
+          <span class="switch-title">⏰ 視窗閒置防護</span>
+          <span class="switch-desc">清除 moj_time_obj 計時器，覆寫 moj_warning 函式</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="enableIdleBypass" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- 多重視窗限制解除 -->
+      <div class="switch-row">
+        <div class="switch-info">
+          <span class="switch-title">🪟 多重視窗限制解除</span>
+          <span class="switch-desc">阻斷 manifest.js 輪詢多開偵測，支援多課程背景學習</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="enableMultiWindowBypass" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- 自動點擊閒置確認 -->
+      <div class="switch-row">
+        <div class="switch-info">
+          <span class="switch-title">🔔 自動點擊閒置確認</span>
+          <span class="switch-desc">自動確認原生彈窗與「閱讀閒置提醒」確定按鈕</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="enableAutoConfirmModal" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- 影片完畢自動下一單元 -->
+      <div class="switch-row">
+        <div class="switch-info">
+          <span class="switch-title">⏭️ 影片完畢自動下一單元</span>
+          <span class="switch-desc">章節結束 3 秒後自動尋找並點擊下一單元 (選用輔助)</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="enableAutoNext">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Live Statistics -->
+    <div class="section-title">即時攔截統計</div>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-number" id="statVisibility">0</div>
+        <div class="stat-label">脫焦阻擋</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-number" id="statIdle">0</div>
+        <div class="stat-label">閒置清除</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-number" id="statModals">0</div>
+        <div class="stat-label">彈窗自動確認</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-number" id="statMulti">0</div>
+        <div class="stat-label">多開輪詢阻斷</div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <span>已針對 elearn.hrd.gov.tw 最佳化</span>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
